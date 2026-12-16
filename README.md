@@ -1,121 +1,132 @@
-Face Recognition Attendance System
+# FaceCall — Face Recognition Attendance System
 
-A real-time attendance system built with Python, using facial recognition to identify individuals and log their attendance in an SQLite database. The project features a simple GUI to view the attendance records.
+FaceCall is a desktop attendance system that uses a webcam to recognize enrolled people and record their attendance in a local SQLite database. It includes scripts for face enrollment, model training, live recognition, and viewing attendance records.
 
-Key Features
+## Features
 
-Face Capture: Easily capture and add new individuals to the dataset via a webcam.
+- Capture face images from a webcam and organize them by person.
+- Generate FaceNet embeddings and train a linear support vector classifier (SVC).
+- Recognize enrolled people in a live webcam feed.
+- Save each recognized person's name, date, time, and attendance status to SQLite.
+- View records in a Tkinter desktop interface or print them in the terminal.
 
-Model Training: Uses FaceNet to generate high-accuracy embeddings and an SVM classifier to train the recognition model.
+## How it works
 
-Real-time Recognition: Marks attendance in real-time using a live webcam feed.
+1. **Enroll people** by capturing face images into a separate folder for each person under `dataset/`.
+2. **Train the model** on the collected images. The trained classifier and label encoder are saved under `models/`.
+3. **Run recognition** to identify faces in the webcam feed. Predictions above the script's confidence threshold are treated as known people and logged.
+4. **Review attendance** using the GUI or command-line viewer.
 
-Database Logging: All attendance records are saved to an SQLite database with student name, date, and time.
+The recognition script prevents duplicate attendance entries for the same person during a single run. Start a new run to begin a new session.
 
-Attendance Viewer: A simple Tkinter GUI application to view all attendance records from the database.
+## Requirements
 
-Technology Stack
+- Python 3 with `pip`
+- A webcam
+- The dependencies listed in [`requirements.txt`](requirements.txt)
+- Tk support for Python if you plan to use the GUI viewer (some Linux distributions provide it as a separate system package)
 
-Python 3
+## Installation
 
-OpenCV: For real-time video capture and image processing.
+Clone the repository and enter its directory:
 
-MTCNN: For accurate face detection during the capture phase.
+```bash
+git clone https://github.com/iabasraza/FaceCall.git
+cd FaceCall
+```
 
-Keras-FaceNet: For generating 128-d face embeddings.
+Create and activate a virtual environment:
 
-Scikit-Learn: For the Support Vector Machine (SVM) classifier.
+```bash
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
 
-SQLite3: For the database to store attendance logs.
+# Windows PowerShell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
 
-Tkinter: For the graphical attendance viewer.
+Install the project dependencies:
 
-Project Structure
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-Face_Attendance_System/
-│
-├── dataset/                # Stores captured face images (e.g., /dataset/JohnDoe/)
-├── models/                 # Stores the trained model (.pkl) and label encoder (.pkl)
-├── attendance/
-│   └── attendance.db       # SQLite database file
-│
-├── src/
-│   ├── capture_faces.py        # Run to add new users to the dataset
-│   ├── train_model.py          # Run to train the recognizer on the dataset
-│   ├── recognize_faces.py      # Run for live recognition and attendance marking
-│   ├── database_handler.py     # Module for all database operations
-│   ├── attendance_ui.py        # Run to view the attendance log in a GUI
-│   └── view_attendance.py      # (Legacy) Text-based attendance viewer
-│
-├── requirements.txt        # All Python dependencies
-└── README.md
+## Usage
 
+Run commands from the repository root so the capture script can find the `dataset/` directory.
 
-Setup and Installation
+### 1. Capture face images
 
-Follow these steps to set up and run the project.
+Run the enrollment script once for each person:
 
-1. Clone the Repository
-
-git clone [https://your-repository-url.git](https://your-repository-url.git)
-cd Face_Attendance_System
-
-
-2. Create and Activate a Virtual Environment
-
-It is highly recommended to use a virtual environment.
-
-# Create the environment
-python -m venv face_env
-
-# Activate the environment
-# On Windows
-face_env\Scripts\activate
-# On macOS/Linux
-source face_env/bin/activate
-
-
-3. Install Dependencies
-
-Install all required libraries using the requirements.txt file.
-
-pip install -r requirements.txt
-
-
-How to Run the System
-
-Run the scripts from your project's root directory (Face_Attendance_System/).
-
-Step 1: Capture Face Images
-
-Run this script for each person you want to add. You must add at least two different people to the dataset for the model to train.
-
+```bash
 python src/capture_faces.py
+```
 
+Enter the person's name when prompted. The script opens the default webcam and saves up to 50 detected face images in `dataset/<person_name>/`. Press `q` to stop early. Enroll at least two people before training the classifier.
 
-Enter the person's name when prompted (e.g., JohnDoe).
+### 2. Train the recognition model
 
-Step 2: Train the Recognition Model
-
-Once you have added face images for at least two people, run the training script. This will process the images and save the faces_recognition.pkl and label_encoder.pkl files into the models/ folder.
-
+```bash
 python src/train_model.py
+```
 
+Training reads the images in `dataset/` and writes these files to `models/`:
 
-Step 3: Run the Live Attendance System
+- `faces_recognition.pkl` — trained SVC classifier
+- `label_encoder.pkl` — mapping between model labels and names
 
-This script will open your webcam, recognize registered faces, and log their attendance in the attendance.db file.
+Run training again whenever you add or update enrollment images.
 
+### 3. Start live attendance recognition
+
+```bash
 python src/recognize_faces.py
+```
 
+The script opens the default webcam, displays detected faces and predicted names, and records recognized people in the database. Press `q` to exit.
 
-Press 'q' to quit the live feed.
+### 4. View attendance records
 
-Step 4: View the Attendance Log
+Launch the graphical viewer:
 
-To see who has been marked present, run the GUI application.
-
+```bash
 python src/attendance_ui.py
+```
 
+Use **Refresh Data** to reload records added while the window is open.
 
-This will open a window displaying all records from the database. Click the "Refresh Data" button to load new entries.
+To print the records in the terminal instead:
+
+```bash
+python src/view_attendance.py
+```
+
+## Project structure
+
+```text
+FaceCall/
+├── attendance/
+│   └── attendance.db             # Created automatically when attendance is recorded
+├── dataset/
+│   └── <person_name>/            # Captured face images
+├── models/
+│   ├── faces_recognition.pkl     # Generated by train_model.py
+│   └── label_encoder.pkl         # Generated by train_model.py
+├── src/
+│   ├── attendance_ui.py          # Tkinter attendance viewer
+│   ├── capture_faces.py          # Webcam enrollment
+│   ├── database_handler.py       # SQLite database operations
+│   ├── recognize_faces.py        # Live recognition and attendance logging
+│   ├── train_model.py            # Model training
+│   └── view_attendance.py        # Command-line attendance viewer
+├── requirements.txt
+└── README.md
+```
+
+## Data and privacy
+
+Face images, trained model files, and attendance records are stored locally in the project directories. Face images are biometric data: obtain permission before enrolling anyone, restrict access to the files, and remove data when it is no longer needed. Recognition can be inaccurate; verify records when they are used for consequential decisions.
